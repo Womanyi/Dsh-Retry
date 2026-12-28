@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.tgz
+*.7z
+*.log
+.DS_Store
+Thumbs.db
+.tmp*/

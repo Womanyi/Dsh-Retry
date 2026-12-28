@@ -1,0 +1,142 @@
+{
+  "stage": "done",
+  "finishedAt": 1798475639357,
+  "results": {
+    "model": {
+      "attempts": 2,
+      "elapsedMs": 5159,
+      "eventTypes": [
+        "permission/preset",
+        "sandbox/mode",
+        "approval/policy",
+        "agent/inbox/spliced",
+        "turn/start",
+        "agent/inbox/spliced",
+        "workspace-root/change",
+        "step/start",
+        "system/message",
+        "user/message",
+        "user/message",
+        "request/header",
+        "request/context",
+        "session/title",
+        "session/title-llm-request",
+        "assistant/attempt",
+        "llm/retry",
+        "llm/retry-started",
+        "assistant/message",
+        "step/end",
+        "turn/end"
+      ],
+      "turnEnds": [
+        {
+          "kind": "completed"
+        }
+      ],
+      "retryEvents": [
+        {
+          "retryId": "3fde3dd1-57b7-447c-a845-8036ac86fe30",
+          "turn": 1,
+          "step": 1,
+          "provider": "dsh-retry-selftest-model-1798475633460",
+          "mode": "normal",
+          "policyKey": "dsh-retry:[5000,10000,15000,20000,25000]",
+          "retry": 1,
+          "maxRetries": 5,
+          "delayMs": 5000,
+          "failure": {
+            "code": "SERVER",
+            "message": "selftest simulated upstream 503",
+            "status": 503
+          }
+        }
+      ],
+      "retryStarted": [
+        {
+          "retryId": "3fde3dd1-57b7-447c-a845-8036ac86fe30",
+          "turn": 1,
+          "step": 1,
+          "retry": 1
+        }
+      ],
+      "assistantMessages": [
+        {
+          "text": "OK"
+        }
+      ],
+      "userSources": [
+        "user",
+        "runtime-context"
+      ],
+      "hasOurPolicyKey": true
+    },
+    "tool": {
+      "toolName": "dsh_retry_selftest_tool_1798475633460",
+      "attempts": 2,
+      "elapsedMs": 5005,
+      "results": [
+        {
+          "isError": false,
+          "content": [
+            {
+              "type": "text",
+              "text": "selftest tool ok"
+            }
+          ]
+        }
+      ]
+    },
+    "turnFallback": {
+      "prepareCalls": 2,
+      "completedTwoTurns": true,
+      "elapsedMs": 5329,
+      "eventTypes": [
+        "permission/preset",
+        "sandbox/mode",
+        "approval/policy",
+        "agent/inbox/spliced",
+        "turn/start",
+        "agent/inbox/spliced",
+        "workspace-root/change",
+        "step/start",
+        "step/end",
+        "turn/end",
+        "agent/inbox/spliced",
+        "turn/start",
+        "agent/inbox/spliced",
+        "step/start",
+        "system/message",
+        "user/message",
+        "user/message",
+        "request/header",
+        "request/context",
+        "assistant/message",
+        "step/end",
+        "turn/end"
+      ],
+      "turnEnds": [
+        {
+          "kind": "error",
+          "error": {
+            "message": "selftest simulated prepareCall failure",
+            "code": "UNKNOWN"
+          }
+        },
+        {
+          "kind": "completed"
+        }
+      ],
+      "retryEvents": [],
+      "retryStarted": [],
+      "assistantMessages": [
+        {
+          "text": "OK"
+        }
+      ],
+      "userSources": [
+        "dsh-retry",
+        "runtime-context"
+      ]
+    }
+  }
+}

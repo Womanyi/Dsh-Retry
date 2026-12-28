@@ -1,0 +1,51 @@
+/**
+ * Dsh-Retry — Host 半。
+ *
+ * 三个互补的恢复层：
+ *  1. `agent/request-finish`：接管模型请求的延迟重试（所有失败码），
+ *     默认 5 次：5 / 10 / 15 / 20 / 25 秒，并写入 DSH 原生的 llm/retry 记录。
+ *  2. `tools/execute`：包装工具体，对工具体抛出的异常按同一延迟表重试。
+ *  3. `agent/error`：对没有经过请求层重试的意外回合失败，延迟后发送一条
+ *     来源为 `dsh-retry` 的继续消息，让 Agent 从断点继续。
+ *
+ * 配置与纯逻辑在 lib/ 中，方便单独测试；本文件只负责 Cordis 接入。
+ */
+
+import Schema from '@deepseek-ai/schemastery'
+import { DEFAULT_DELAYS_MS, MAX_DELAY_MS, MAX_RETRIES, resolveConfig } from './lib/config.js'
+import { createRetryEngine } from './lib/engine.js'
+
+export const name = 'dsh-retry'
+
+export const Config = Schema.object({
+  enabled: Schema.boolean().default(true)
+    .description('启用 Dsh-Retry 自动重试（Enable automatic retries）。'),
+  delaysMs: Schema.array(Schema.natural().max(MAX_DELAY_MS))
+    .default([...DEFAULT_DELAYS_MS])
+    .max(MAX_RETRIES)
+    .description('每次重试前的等待毫秒数，数组长度即最大重试次数。默认 [5000, 10000, 15000, 20000, 25000]；留空数组关闭重试。'),
+  retryModelRequests: Schema.boolean().default(true)
+    .description('模型请求以错误或非用户取消的中止结束时，在同一回合内延迟重试（覆盖所有失败码）。'),
+  retryTools: Schema.boolean().default(true)
+    .description('工具调用抛出工具体异常时，按相同延迟表重试；可通过 disabledTools 排除有副作用的工具。'),
+  retryTurnErrors: Schema.boolean().default(true)
+    .description('其他未预期的步骤/回合失败，延迟后发送继续消息恢复会话。'),
+  disabledTools: Schema.array(Schema.string()).default([])
+    .description('不自动重试的工具名称列表（例如 apply_patch、write_file 等有副作用的工具）。'),
+})
+
+/**
+ * 安装自动重试引擎。
+ * @param {import('@deepseek-ai/cordis').Context} ctx
+ * @param {Record<string, unknown>} [rawConfig]
+ */
+export function apply(ctx, rawConfig = {}) {
+  const config = resolveConfig(rawConfig)
+  const log = ctx.logger ?? {}
+  if (!config.enabled) {
+    log.info?.('[dsh-retry] 已在配置中关闭，不注册任何监听器。')
+    return
+  }
+  const engine = createRetryEngine(ctx, config)
+  ctx.effect(() => () => engine.dispose(), 'dsh-retry: abort waits, clear timers, restore tools')
+}

@@ -1,0 +1,6 @@
+# Dsh-Retry bundle patch：安装后在 profile 中插入一个 Host 插件行。
+# 安装：在 DSH 里用「插件 > 添加插件」选本目录，或由 install_bundle 安装。
+- insert:
+    - id: dsh-retry
+      name: '@manyi-lulu/dsh-retry'
+      config: {}
