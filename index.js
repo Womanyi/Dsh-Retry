@@ -19,19 +19,19 @@ export const name = 'dsh-retry'
 
 export const Config = Schema.object({
   enabled: Schema.boolean().default(true)
-    .description('启用 Dsh-Retry 自动重试（Enable automatic retries）。'),
+    .description('启用 Dsh-Retry 自动重试 | Enable automatic retries.'),
   delaysMs: Schema.array(Schema.natural().max(MAX_DELAY_MS))
     .default([...DEFAULT_DELAYS_MS])
     .max(MAX_RETRIES)
-    .description('每次重试前的等待毫秒数，数组长度即最大重试次数。默认 [5000, 10000, 15000, 20000, 25000]；留空数组关闭重试。'),
+    .description('每次重试前的等待毫秒数；数组长度即最大重试次数；每项为 0–3600000 的整数，最多 64 项；默认 [5000, 10000, 15000, 20000, 25000]；[] 表示不重试 | Delay in ms before each retry; array length is the max retry count; integers 0–3600000, up to 64 entries; default [5000, 10000, 15000, 20000, 25000]; [] disables retries.'),
   retryModelRequests: Schema.boolean().default(true)
-    .description('模型请求以错误或非用户取消的中止结束时，在同一回合内延迟重试（覆盖所有失败码）。'),
+    .description('模型请求以错误或非用户取消的中止结束时，在同一回合内延迟重试，覆盖所有失败码 | Retry failed model requests (all failure codes) in the same turn.'),
   retryTools: Schema.boolean().default(true)
-    .description('工具调用抛出工具体异常时，按相同延迟表重试；可通过 disabledTools 排除有副作用的工具。'),
+    .description('工具调用抛出工具体异常时，按相同延迟表重试；默认开启，可能重复有副作用的工具操作，请用 disabledTools 排除 | Retry thrown tool exceptions with the same schedule; enabled by default and may repeat side effects; exclude tools with disabledTools.'),
   retryTurnErrors: Schema.boolean().default(true)
-    .description('其他未预期的步骤/回合失败，延迟后发送继续消息恢复会话。'),
+    .description('其他未预期的步骤/回合失败，延迟后发送继续消息恢复会话 | Continue after unexpected turn failures not already handled at the request layer.'),
   disabledTools: Schema.array(Schema.string()).default([])
-    .description('不自动重试的工具名称列表（例如 apply_patch、write_file 等有副作用的工具）。'),
+    .description('不自动重试的工具名称；必须与工具定义 name 完全一致，写错不会报错也不会生效 | Tool names excluded from retries; must exactly match definition.name; unknown names are ignored silently.'),
 })
 
 /**

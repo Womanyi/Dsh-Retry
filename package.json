@@ -1,6 +1,6 @@
 {
   "name": "@manyi-lulu/dsh-retry",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "DeepSeek Harness 自动延迟重试插件：模型请求、工具异常和意外回合失败都按自定义延迟重试，默认 5 次（5/10/15/20/25 秒）。",
   "author": "ManYi（LuLu） <womanyi2023@outlook.com>",
   "license": "MIT",
