@@ -14,8 +14,11 @@
 import Schema from '@deepseek-ai/schemastery'
 import { DEFAULT_DELAYS_MS, MAX_DELAY_MS, MAX_RETRIES, resolveConfig } from './lib/config.js'
 import { createRetryEngine } from './lib/engine.js'
+import { installSettingsRoutes } from './lib/settings-routes.js'
 
 export const name = 'dsh-retry'
+/** 需要 DSH 的 webServer 来承载设置页读写路由。 */
+export const inject = ['webServer']
 
 export const Config = Schema.object({
   enabled: Schema.boolean().default(true)
@@ -41,9 +44,11 @@ export const Config = Schema.object({
  */
 export function apply(ctx, rawConfig = {}) {
   const config = resolveConfig(rawConfig)
+  // 设置页路由必须始终注册：即使 enabled=false，也要能在设置里重新启用。
+  installSettingsRoutes(ctx, config)
   const log = ctx.logger ?? {}
   if (!config.enabled) {
-    log.info?.('[dsh-retry] 已在配置中关闭，不注册任何监听器。')
+    log.info?.('[dsh-retry] 已在配置中关闭：不注册重试监听器，设置页仍可重新启用。')
     return
   }
   const engine = createRetryEngine(ctx, config)

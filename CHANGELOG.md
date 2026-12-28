@@ -2,6 +2,30 @@
 
 本项目遵循“每次更新都更新更新日志”的约定。版本号采用 SemVer。
 
+## 1.1.1 — 2026-12-29
+
+### 新增
+
+- **设置菜单页面**：新增 `client.js`（Web Client 半，手写 CJS 浏览器模块、无 JSX/无构建），通过 `settings.section` 槽注册「Dsh-Retry 自动重试」设置页（id `dsh-retry`，order 26，位于「系统提示词」之后）。
+- 设置页可配置：总开关 `enabled`；模型请求失败、工具执行异常、意外回合失败三个重试范围开关；`delaysMs` 延迟计划（实时解析为「第 N 次 · 秒数」标签与总等待时间，支持「恢复默认延迟」）；`disabledTools` 排除工具列表；以及「保存并应用」「还原修改」「填入默认值」「重新读取」按钮。页面包含风险提示与作者/版本/用户协议摘要。
+- 新增 Host 设置路由 `GET /dsh-retry/state` 与 `POST /dsh-retry/state`（由 DSH `webServer` 承载）：读取公开状态与修订号；保存时严格校验配置与 `baseRevision`，冲突返回 409 和最新快照，再通过 DSH `configEditor` 写回当前 profile 的 `cordis.patch.yml` 中 `dsh-retry` 行并重新加载插件。
+- 新增 `lib/settings.js`（公开状态、修订号、保存请求解析、configEditor 补丁）与 `lib/settings-routes.js`；`index.js` 声明 `inject = ['webServer']`，并始终安装设置路由（`enabled:false` 时仍可打开设置页重新启用）。
+- `package.json` 导出 `./client`，`files` 加入 `client.js`，`dsh.client` 声明 `platform: web`、`immediately: true`。
+- 设置页增加 5 项单元测试（`test/settings.test.mjs`），单元测试合计 16 项全部通过。
+
+### 真实界面验证（DSH 0.4.0-rc.1 Desktop）
+
+- 设置导航实际显示「Dsh-Retry 自动重试」；打开后正常读取并渲染当前配置：默认延迟 `5000, 10000, 15000, 20000, 25000`、5 个延迟标签与「共 5 次重试，等待总计 75 秒」，所有开关与输入框显示正常。
+- 将延迟输入改为 `1000, 2000`，页面实时显示「共 2 次重试，等待总计 3 秒」；点击「保存并应用」后显示「已保存并应用。」且「配置与当前生效值一致」，profile 的 `cordis.patch.yml` 中 `dsh-retry` 行写入了 `delaysMs: [1000, 2000]`，Host 日志显示插件重新加载并重新注册路由。
+- 点击「填入默认值」→「保存并应用」后恢复默认延迟并保存成功，profile 中 `dsh-retry` 的配置恢复为默认 5 项延迟，所有开关为开启、「不重试的工具」为空。
+- 对话界面实际显示本插件模型重试的 `llm/retry` 为「已重试模型请求（1/5）· 5s」。
+- 说明：本机验证期间因 Host 模块缓存复用了旧安装路径，已使用新的本地安装路径加载并验证 1.1.1；从 `.tgz` 全新安装或重启 DSH 后不存在该缓存现象。
+
+### 改进与修复
+
+- 修正设置页在总开关关闭时无法重新启用的设计：路由注册不再依赖 `enabled`。
+- `enabled`、`disabledTools` 等配置字段的说明与设置页提示保持一致；隐私/协议说明补充配置写回本机 profile。
+
 ## 1.0.1 — 2026-12-29
 
 ### 改进（文档与配置说明，运行时逻辑不变）

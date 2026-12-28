@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Dsh-Retry automatic retries",
-    "description": "Automatically retries failed session work after configurable delays: model request failures, tool exceptions and unexpected turn errors. Defaults to five retries after 5, 10, 15, 20 and 25 seconds; delays, categories and excluded tools are configurable. Retries can add model-call charges, and tool retries are enabled by default and may repeat side effects; exclude non-idempotent tools with disabledTools."
+    "description": "Automatically retries failed session work after configurable delays: model request failures, tool exceptions and unexpected turn errors. Defaults to five retries after 5, 10, 15, 20 and 25 seconds; configure it in Settings → Dsh-Retry automatic retries. Retries can add model-call charges, and tool retries are enabled by default and may repeat side effects; exclude non-idempotent tools with disabledTools."
   }
 }

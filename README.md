@@ -16,7 +16,7 @@ Dsh-Retry 是一个 **Host 插件 bundle**（包名 `@manyi-lulu/dsh-retry`，Lo
 | 工具异常 | `tools/execute` 包装工具体 | 工具 `execute` 抛出异常时，按同一延迟表重试该次工具调用。参数校验失败（`INVALID_ARGS`）不重试；可用 `disabledTools` 排除有副作用的工具。 |
 | 其他回合失败 | `agent/error` | 没有经过模型请求层处理、也没有在请求层用完预算的意外步骤/回合失败，延迟后以来源 `dsh-retry` 的继续消息唤醒会话，让 Agent 核对现场后从断点继续。 |
 
-**默认 5 次重试，分别在 5、10、15、20、25 秒后执行**：第一次失败后等 5 秒重试，第二次失败后等 10 秒……第五次失败后等 25 秒重试；第六次仍失败就停止并交还错误，不再追加。每次模型请求重试都是一次新的模型调用，可能产生额外 token 费用。
+**默认 5 次重试，分别在 5、10、15、20、25 秒后执行**：第一次失败后等 5 秒重试，第二次失败后等 10 秒……第五次失败后等 25 秒重试；第六次仍失败就停止并交还错误，不再追加。每次模型请求重试都是一次新的模型调用，可能产生额外 token 费用。所有开关与延迟都可以在 **设置 → Dsh-Retry 自动重试** 中可视化调整。
 
 ### 先看这三件事
 
@@ -28,17 +28,30 @@ Dsh-Retry 是一个 **Host 插件 bundle**（包名 `@manyi-lulu/dsh-retry`，Lo
 
 需要 DSH `^0.4.0-rc.1`（清单里的 `engines.dsh`）和 Node `>=22.19.0`。
 
-1. 从 [Releases](https://github.com/Womanyi/Dsh-Retry/releases) 下载 `Dsh-Retry-1.0.1.7z` 并解压（绿色包已包含生产依赖，可直接用）；或下载 `dsh-retry-1.0.1.tgz`；也可以 `git clone https://github.com/Womanyi/Dsh-Retry.git`。
+1. 从 [Releases](https://github.com/Womanyi/Dsh-Retry/releases) 下载 `Dsh-Retry-1.1.1.7z` 并解压（绿色包已包含生产依赖，可直接用）；或下载 `dsh-retry-1.1.1.tgz`；也可以 `git clone https://github.com/Womanyi/Dsh-Retry.git`。
 2. 打开 DSH → **插件** → **添加插件**，选择解压后的 `Dsh-Retry` 目录（或 `.tgz` 包）。
-3. 在插件列表里确认 **Dsh-Retry 自动重试** 已出现并启用。装好后默认立即生效，不需要手动改任何配置。
+3. 在插件列表里确认 **Dsh-Retry 自动重试** 已出现并启用。装好后默认立即生效，不需要手动改任何配置；设置页入口会自动出现在 **设置** 侧栏（顺序在「系统提示词」之后）。
 
 > 升级、卸载：在插件页停用或移除即可；插件卸载时会中止正在等待的重试、清除计时器并恢复被包装的工具定义。
 >
 > 如果用 `git clone` 得到的源码目录直接安装，请先在 `Dsh-Retry` 目录运行 `pnpm install --prod`（或 `npm install --omit=dev`）并确认目录中的 `node_modules` 已包含 `@deepseek-ai/schemastery`；否则插件会因缺少配置 schema 依赖而无法加载。绿色压缩包和 `.tgz` 发布包不需要这一步。
 
+## 设置页
+
+安装并启用后，打开 DSH 左下角 **账号菜单 → 设置**（或按 `Ctrl + ,`），左侧设置导航会出现 **Dsh-Retry 自动重试**，点击即可打开。页面包含：
+
+- **启用自动重试** 总开关；关闭后不执行任何自动重试，但设置页仍然可用，方便重新启用。
+- **重试范围**：模型请求失败、工具执行异常、意外回合失败三个独立开关。
+- **延迟计划（毫秒）**：用逗号或空格分隔每次重试前的等待毫秒数；页面实时解析并显示「第 N 次 · 秒数」标签与等待总计。数组长度就是最大重试次数，全部留空表示不重试；提供「恢复默认延迟」按钮。
+- **不重试的工具**：逗号或空格分隔的工具名，按 `definition.name` 精确匹配；留空表示所有可包装工具都会重试，页面会实时显示将排除的工具列表。
+- **保存并应用 / 还原修改 / 填入默认值 / 重新读取** 按钮，以及校验错误、未保存状态、保存成功提示。
+- 可展开的 **关于 · 作者 · 用户协议与免责声明** 区域（作者、版本、协议摘要、仓库链接）。
+
+保存时，设置页向 Host 的 `/dsh-retry/state` 发送带修订号（`baseRevision`）的 JSON；Host 严格校验后用 DSH 的 `configEditor` 写回当前 profile 的 `cordis.patch.yml` 中 `dsh-retry` 行，并重新加载插件，新计划从后续失败开始生效。其他窗口或手动编辑已改动配置时，页面会提示冲突并刷新最新值，避免覆盖。设置页文案当前为中文（插件元数据提供中英文描述）。如果运行环境缺少 DSH 的 `webServer` 或 `configEditor`，Host 不会注册路由或无法保存，页面会显示对应错误；本设置页只在 DSH Web / Desktop 中提供。
+
 ## 配置
 
-可在插件管理器的插件配置表单中修改（本插件导出了完整 Config schema），或在当前 profile 的 `cordis.patch.yml` 里覆盖 `dsh-retry` 行的 `config`。Windows 默认 profile 文件通常位于 `%USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml`（以你的实际 `DSH_PROFILE_DIR` 为准）。
+推荐在 **设置 → Dsh-Retry 自动重试** 中修改；也可以在插件管理器的插件配置表单中修改（本插件导出了完整 Config schema），或在当前 profile 的 `cordis.patch.yml` 里覆盖 `dsh-retry` 行的 `config`。Windows 默认 profile 文件通常位于 `%USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml`（以你的实际 `DSH_PROFILE_DIR` 为准）。
 
 完整配置示例：
 
@@ -56,7 +69,7 @@ Dsh-Retry 是一个 **Host 插件 bundle**（包名 `@manyi-lulu/dsh-retry`，Lo
 
 | 字段 | 默认值 | 说明 |
 | --- | --- | --- |
-| `enabled` | `true` | 总开关。设为 `false` 后不注册任何监听器。修改配置会重新加载本插件。 |
+| `enabled` | `true` | 总开关。设为 `false` 后不注册自动重试监听器，但保留设置页路由以便重新启用。修改配置会重新加载本插件。 |
 | `delaysMs` | `[5000, 10000, 15000, 20000, 25000]` | 每次重试前的等待毫秒数；**数组长度就是最大重试次数**。支持 `0` 到 `3600000`（1 小时）的整数，最多 64 项。`[]` 表示不重试。按顺序执行，不做指数放大或随机抖动。 |
 | `retryModelRequests` | `true` | 是否接管模型请求失败重试。关闭后由 DSH 内置的 `dsh-llm-retry`（若已启用）和本插件的回合兜底处理。 |
 | `retryTools` | `true` | 是否对工具体抛出的异常自动重试。默认开启，可能重复有副作用的工具操作。 |
@@ -83,7 +96,7 @@ Dsh-Retry 是一个 **Host 插件 bundle**（包名 `@manyi-lulu/dsh-retry`，Lo
 - 内置的“先修复再重发”恢复仍然优先：`CONTEXT_WINDOW_EXCEEDED`（上下文压缩）与 `IMAGE_OFFLOAD_REQUIRED`（图片卸载）会先交给下游内置插件处理；它们接管时**不消耗本插件的重试次数**，未接管时才进入本插件的延迟表。只有被降低输出上限截断（`max-tokens`，带 `maxTokens`）的情况按正常截断流程放行，不视为失败。
 - 用户取消（回合信号已中止）不会触发重试；提供方返回的非用户取消 `aborted` 仍属于失败，会用同一延迟表重试。
 - 永久性错误（如密钥无效、余额不足、请求非法）也会按“所有失败码”的要求重试满预算，这可能耗时并产生额外费用；请按需调小 `delaysMs` 或关闭 `retryModelRequests`。
-- 重试是**同一回合内、同一份持久历史**上的重新请求，不会插入模型可见的“重试提示”消息；重试记录是非模型可见的会话事件，可在会话日志中查看 `retry n/maxRetries` 与延迟，Host 日志中也有 `[dsh-retry]` 前缀的记录。本插件没有自定义前端 UI，聊天界面是否展示这类事件取决于 DSH 前端；界面渲染未做视觉验证。
+- 重试是**同一回合内、同一份持久历史**上的重新请求，不会插入模型可见的“重试提示”消息；重试记录是非模型可见的会话事件，可在会话日志中查看 `retry n/maxRetries` 与延迟，Host 日志中也有 `[dsh-retry]` 前缀的记录。在 DSH 0.4.0-rc.1 Desktop 的实际界面中，对话页会把这类事件显示为「已重试模型请求（1/5）· 5s」；本插件的设置页已在同一版本中做过实际界面验证，插件管理页的图标与详情展示未做视觉验证。
 - 仅覆盖经过 AgentLoop 的会话模型请求（包括子 Agent）；会话标题、压缩摘要等直接调用 `llm.stream()` 的辅助调用不由此入口接管（压缩类恢复有自己的机制）。
 - 模型请求重试计数保存在当前 Host 进程内存中（按 turn/step 维护）；Host 重启或插件重载后会从 0 重新计数。
 
@@ -111,6 +124,7 @@ DSH 0.4.0-rc.1 自带 `dsh-llm-retry`。本插件默认开启 `retryModelRequest
 ## 日志与隐私
 
 - 插件不联网、不收集遥测、不发送会话内容到第三方；只通过 DSH 自己的 Host 日志输出 `[dsh-retry]` 前缀的连接/重试/放弃信息，以及在本会话内写 DSH 原生 `llm/retry` / `llm/retry-started` 事件与兜底续跑消息。
+- 设置页保存的配置写入本机当前 profile 的 `cordis.patch.yml` 中 `dsh-retry` 行，不发送到作者或第三方；设置页的读写路由仅由 DSH 本机 `webServer` 承载，并需要正常的 DSH 会话访问权限。
 - `llm/retry` 事件会记录失败码、错误消息、提供方名称等 DSH `LlmFailure` 已有字段，和内置重试器记录的内容同类，会随会话日志保存；请像保护普通会话日志一样保护它。
 - 作者不会主动读取你的任何本地数据。
 
@@ -118,14 +132,14 @@ DSH 0.4.0-rc.1 自带 `dsh-llm-retry`。本插件默认开启 `retryModelRequest
 
 ```powershell
 # 使用可用的 Node.js（>=22.19.0）
-node --test test/config.test.mjs test/engine.test.mjs
+node --test test/config.test.mjs test/engine.test.mjs test/settings.test.mjs
 ```
 
-项目没有构建步骤，`index.js` 与 `lib/*.js` 直接加载。唯一的运行时依赖是 `@deepseek-ai/schemastery@3.20.1`（用于插件配置表单 schema；未使用 DSH 的私有服务或内部 HTTP 路由），已声明在 `package.json` 与 `pnpm-lock.yaml` 中。
+项目没有构建步骤：Host 半由 `index.js` 与 `lib/*.js` 直接加载，Client 半由 `client.js` 直接加载（无 JSX / 无打包）。唯一的运行时依赖是 `@deepseek-ai/schemastery@3.20.1`（用于插件配置表单 schema），已声明在 `package.json` 与 `pnpm-lock.yaml` 中。Client 半只从 DSH 浏览器模块表取 `react`，不导入任何 DSH Client 私有包。
 
-- 单元测试覆盖：默认/自定义/非法配置，模型请求延迟顺序与预算耗尽，取消与卸载中止等待，内置恢复码委派，工具异常重试与排除，工具取消，回合兜底延迟/共享预算/成功重置/用户新消息取消计时。
+- 单元测试（共 16 项）覆盖：默认/自定义/非法配置，模型请求延迟顺序与预算耗尽，取消与卸载中止等待，内置恢复码委派，工具异常重试与排除，工具取消，回合兜底延迟/共享预算/成功重置/用户新消息取消计时，以及设置页的版本号一致性、公开状态/修订号、保存请求校验与 configEditor 写回补丁。
 - 真实 Host 加载与运行验证记录见 [CHANGELOG.md](CHANGELOG.md)。
-- 插件页图标、标题描述和配置表单的实际界面渲染未做浏览器视觉验证；已验证本地化元数据、`Config` schema 与真实 Host 运行行为。
+- 设置页已在 DSH 0.4.0-rc.1 Desktop 中实际打开并验证：导航显示「Dsh-Retry 自动重试」、默认值读取正常；把延迟改为 `1000, 2000` 后保存成功，写回 profile 并重新加载插件；再从界面恢复默认延迟并保存成功。插件管理页的图标/详情页与英文界面未做视觉验证。
 
 ## 用户协议与免责声明摘要
 
